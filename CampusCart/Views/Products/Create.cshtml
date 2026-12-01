@@ -1,0 +1,74 @@
+﻿@using CampusCart.Enums
+@model CampusCart.ViewModels.ProductCreateViewModel
+
+@{
+    ViewData["Title"] = "Create Listing";
+}
+
+<div class="container py-4" style="max-width: 780px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Post a New Item</h1>
+        <a asp-action="Index" class="btn btn-outline-secondary">Back to Catalog</a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <form asp-action="Create" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Title" class="form-label"></label>
+                    <input asp-for="Title" class="form-control" placeholder="e.g., Operating System Concepts 10th Ed" />
+                    <span asp-validation-for="Title" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="CategoryId" class="form-label"></label>
+                        <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
+                            <option value="">-- Select Category --</option>
+                        </select>
+                        <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label asp-for="Price" class="form-label"></label>
+                        <input asp-for="Price" type="number" step="0.01" min="0.01" class="form-control" />
+                        <span asp-validation-for="Price" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label asp-for="Condition" class="form-label"></label>
+                        <select asp-for="Condition" asp-items="Html.GetEnumSelectList<ProductCondition>()"
+                                class="form-select"></select>
+                        <span asp-validation-for="Condition" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" rows="5" class="form-control"
+                              placeholder="Include edition, wear and tear, included accessories, or pickup notes..."></textarea>
+                    <span asp-validation-for="Description" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="ImageFiles" class="form-label">Product Photos (Optional)</label>
+                    <input asp-for="ImageFiles" type="file" accept="image/*" multiple class="form-control" />
+                    <div class="form-text">First selected image becomes the primary cover photo once file upload is wired.</div>
+                    <span asp-validation-for="ImageFiles" class="text-danger small"></span>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a asp-action="Index" class="btn btn-light border">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Publish Listing</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

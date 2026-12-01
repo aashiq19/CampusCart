@@ -1,0 +1,140 @@
+﻿@using System.Security.Claims
+@using CampusCart.Data
+@using CampusCart.Models
+@using CampusCart.Enums
+@model Product
+
+@{
+    ViewData["Title"] = Model.Title;
+    var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    bool isOwner = !string.IsNullOrEmpty(currentUserId) && Model.SellerId == currentUserId;
+    bool isAdmin = User.IsInRole(AppRoles.Admin);
+    bool canManage = isOwner || isAdmin;
+
+    var orderedImages = Model.Images.OrderByDescending(i => i.IsPrimary).ThenBy(i => i.DisplayOrder).ToList();
+    var badgeClass = Model.Status switch
+    {
+        ProductStatus.Available => "bg-success",
+        ProductStatus.Reserved => "bg-warning text-dark",
+        ProductStatus.Sold => "bg-secondary",
+        _ => "bg-dark"
+    };
+}
+
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-action="Index">Catalog</a></li>
+            <li class="breadcrumb-item active" aria-current="page">@Model.Title</li>
+        </ol>
+    </nav>
+
+    @if (TempData["SuccessMessage"] is string successMsg)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @successMsg
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] is string errorMsg)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @errorMsg
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <!-- Gallery Column -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm">
+                @if (orderedImages.Any())
+                {
+                    var mainImg = orderedImages.First();
+                    <img id="mainProductImage" src="@mainImg.ImagePath" class="card-img-top"
+                         alt="@Model.Title" style="max-height: 440px; object-fit: cover;" />
+
+                    @if (orderedImages.Count > 1)
+                    {
+                        <div class="card-body d-flex gap-2 overflow-auto">
+                            @foreach (var img in orderedImages)
+                            {
+                                <img src="@img.ImagePath" alt="Thumbnail for @Model.Title"
+                                     class="rounded border thumb-img"
+                                     style="width: 78px; height: 78px; object-fit: cover; cursor: pointer;"
+                                     onclick="document.getElementById('mainProductImage').src = this.src;" />
+                            }
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="d-flex align-items-center justify-content-center bg-light text-muted"
+                         style="height: 360px;">
+                        <span>No images uploaded for this listing</span>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Info & Actions Column -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-info text-dark">@Model.Category?.Name</span>
+                        <span class="badge @badgeClass">@Model.Status</span>
+                    </div>
+
+                    <h1 class="h3 mb-2">@Model.Title</h1>
+                    <div class="fs-3 fw-bold text-primary mb-3">@Model.Price.ToString("N2")</div>
+
+                    <dl class="row small mb-3">
+                        <dt class="col-sm-4 text-muted">Condition</dt>
+                        <dd class="col-sm-8">@Model.Condition</dd>
+
+                        <dt class="col-sm-4 text-muted">Seller</dt>
+                        <dd class="col-sm-8">@(Model.Seller?.FullName ?? Model.Seller?.UserName ?? "Student")</dd>
+
+                        <dt class="col-sm-4 text-muted">Posted</dt>
+                        <dd class="col-sm-8">@Model.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")</dd>
+                    </dl>
+
+                    <h2 class="h6 text-uppercase text-muted">Description</h2>
+                    <p class="mb-4" style="white-space: pre-line;">@Model.Description</p>
+
+                    @if (canManage)
+                    {
+                        <hr />
+                        <h2 class="h6 mb-3">Manage Listing</h2>
+
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">
+                                Edit Listing
+                            </a>
+
+                            <form asp-action="Delete" asp-route-id="@Model.Id" method="post"
+                                  onsubmit="return confirm('Remove this listing from the catalog?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-danger">Remove</button>
+                            </form>
+                        </div>
+
+                        <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+                            @Html.AntiForgeryToken()
+                            <select name="status" class="form-select form-select-sm"
+                                    asp-items="Html.GetEnumSelectList<ProductStatus>()"></select>
+                            <button type="submit" class="btn btn-sm btn-secondary text-nowrap">Update Status</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="alert alert-secondary small mb-0">
+                            Purchase requests and campus handover coordination will be available in the next sprint.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

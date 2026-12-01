@@ -1,0 +1,83 @@
+﻿@model CampusCart.ViewModels.ProfileEditViewModel
+
+@{
+    ViewData["Title"] = "Edit Profile";
+}
+
+<div class="container py-4" style="max-width: 640px;">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4 p-md-5">
+            <h1 class="h3 mb-1">Edit Profile</h1>
+            <p class="text-muted small mb-4">Update your display name, contact number, or profile photo.</p>
+
+            <form asp-action="EditProfile" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    @if (!string.IsNullOrWhiteSpace(Model.CurrentProfileImageUrl))
+                    {
+                        <img src="@Model.CurrentProfileImageUrl"
+                             alt="Current profile photo"
+                             class="rounded-circle border"
+                             style="width: 72px; height: 72px; object-fit: cover;" />
+                    }
+                    else
+                    {
+                        <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center small"
+                             style="width: 72px; height: 72px;">
+                            No Photo
+                        </div>
+                    }
+
+                    <div class="flex-grow-1">
+                        <label asp-for="ProfileImageFile" class="form-label mb-1"></label>
+                        <input asp-for="ProfileImageFile" type="file" class="form-control form-control-sm"
+                               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                        <span asp-validation-for="ProfileImageFile" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(Model.CurrentProfileImageUrl))
+                {
+                    <div class="form-check mb-3">
+                        <input asp-for="RemoveProfileImage" class="form-check-input" />
+                        <label asp-for="RemoveProfileImage" class="form-check-label small text-muted"></label>
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <label asp-for="FullName" class="form-label"></label>
+                    <input asp-for="FullName" class="form-control" />
+                    <span asp-validation-for="FullName" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="StudentId" class="form-label"></label>
+                        <input asp-for="StudentId" class="form-control" readonly disabled />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" readonly disabled />
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="PhoneNumber" class="form-label"></label>
+                    <input asp-for="PhoneNumber" class="form-control" placeholder="01XXXXXXXXX" />
+                    <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a asp-action="Profile" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

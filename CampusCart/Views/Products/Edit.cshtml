@@ -1,0 +1,151 @@
+﻿@using CampusCart.Enums
+@model CampusCart.ViewModels.ProductEditViewModel
+
+@{
+    ViewData["Title"] = "Edit Listing";
+}
+
+<div class="container py-4" style="max-width: 780px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Edit Listing</h1>
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Back to Listing</a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Title" class="form-label"></label>
+                    <input asp-for="Title" class="form-control" />
+                    <span asp-validation-for="Title" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label asp-for="CategoryId" class="form-label"></label>
+                        <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
+                            <option value="">-- Select Category --</option>
+                        </select>
+                        <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="Price" class="form-label"></label>
+                        <input asp-for="Price" type="number" step="0.01" min="0.01" class="form-control" />
+                        <span asp-validation-for="Price" class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="Condition" class="form-label"></label>
+                        <select asp-for="Condition" asp-items="Html.GetEnumSelectList<ProductCondition>()"
+                                class="form-select"></select>
+                        <span asp-validation-for="Condition" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Status" class="form-label"></label>
+                    <select asp-for="Status" asp-items="Html.GetEnumSelectList<ProductStatus>()"
+                            class="form-select"></select>
+                    <span asp-validation-for="Status" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" rows="5" class="form-control"></textarea>
+                    <span asp-validation-for="Description" class="text-danger small"></span>
+                </div>
+
+                @if (Model.ExistingImages.Any())
+                {
+                    <div class="mb-3">
+                        <label class="form-label d-block">Current Photos</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach (var img in Model.ExistingImages.OrderBy(i => i.DisplayOrder))
+                            {
+                                <div class="position-relative border rounded p-1">
+                                    <img src="@img.ImagePath" alt="Listing photo"
+                                         style="width: 90px; height: 90px; object-fit: cover;" class="rounded" />
+                                    @if (img.IsPrimary)
+                                    {
+                                        <span class="badge bg-primary position-absolute top-0 start-0 m-1">Cover</span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+
+                <div class="mb-4">
+                    <label asp-for="NewImageFiles" class="form-label">Add More Photos (Optional)</label>
+                    <input asp-for="NewImageFiles" type="file" accept="image/*" multiple class="form-control" />
+                    <span asp-validation-for="NewImageFiles" class="text-danger small"></span>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-light border">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+            @if (Model.ExistingImages is not null && Model.ExistingImages.Any())
+            {
+                <div class="card shadow-sm mt-4">
+                    <div class="card-header bg-white fw-semibold">
+                        Current Photos (@Model.ExistingImages.Count)
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            @foreach (var img in Model.ExistingImages.OrderByDescending(i => i.IsPrimary).ThenBy(i => i.Id))
+                            {
+                                <div class="col-6 col-md-4 col-lg-3">
+                                    <div class="card h-100 @(img.IsPrimary ? "border-primary" : "")">
+                                        <img src="@img.ImagePath"
+                                             alt="Product photo"
+                                             class="card-img-top"
+                                             style="height: 150px; object-fit: cover;" />
+
+                                        <div class="card-body p-2 d-flex flex-column justify-content-between gap-2">
+                                            @if (img.IsPrimary)
+                                            {
+                                                <span class="badge bg-primary w-100 py-2">Primary Cover</span>
+                                            }
+                                            else
+                                            {
+                                                <form asp-action="SetPrimaryImage" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="productId" value="@Model.Id" />
+                                                    <input type="hidden" name="imageId" value="@img.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-primary w-100">
+                                                        Set as Cover
+                                                    </button>
+                                                </form>
+                                            }
+
+                                            <form asp-action="DeleteImage" method="post"
+                                                  onsubmit="return confirm('Delete this photo permanently?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="productId" value="@Model.Id" />
+                                                <input type="hidden" name="imageId" value="@img.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger w-100">
+                                                    Delete
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

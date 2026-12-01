@@ -1,0 +1,69 @@
+﻿@model CampusCart.ViewModels.ProfileViewModel
+
+@{
+    ViewData["Title"] = "My Profile";
+    string initials = string.Concat(
+        (Model.FullName ?? "U")
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2)
+            .Select(w => char.ToUpperInvariant(w[0])));
+}
+
+<div class="container py-4" style="max-width: 720px;">
+    @if (TempData["SuccessMessage"] is string successMsg)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @successMsg
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4 p-md-5">
+            <div class="d-flex flex-column flex-sm-row align-items-center gap-4 mb-4">
+                @if (!string.IsNullOrWhiteSpace(Model.ProfileImageUrl))
+                {
+                    <img src="@Model.ProfileImageUrl"
+                         alt="@Model.FullName"
+                         class="rounded-circle border"
+                         style="width: 96px; height: 96px; object-fit: cover;" />
+                }
+                else
+                {
+                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold fs-3"
+                         style="width: 96px; height: 96px;">
+                        @initials
+                    </div>
+                }
+
+                <div class="text-center text-sm-start flex-grow-1">
+                    <h1 class="h3 mb-1">@Model.FullName</h1>
+                    <div class="text-muted small mb-2">Student ID: <strong>@Model.StudentId</strong></div>
+                    <div class="d-flex flex-wrap justify-content-center justify-content-sm-start gap-2">
+                        <span class="badge bg-success">@Model.AccountStatus</span>
+                        <span class="badge bg-light text-dark border">
+                            Rating: @(Model.AverageRating > 0 ? $"{Model.AverageRating:0.0} / 5.0" : "No ratings yet")
+                        </span>
+                    </div>
+                </div>
+
+                <div>
+                    <a asp-action="EditProfile" class="btn btn-primary">Edit Profile</a>
+                </div>
+            </div>
+
+            <hr class="my-4" />
+
+            <dl class="row mb-0">
+                <dt class="col-sm-4 text-muted">University Email</dt>
+                <dd class="col-sm-8">@Model.Email</dd>
+
+                <dt class="col-sm-4 text-muted">Phone Number</dt>
+                <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "Not provided" : Model.PhoneNumber)</dd>
+
+                <dt class="col-sm-4 text-muted">Member Since</dt>
+                <dd class="col-sm-8 mb-0">@Model.CreatedAt.ToLocalTime().ToString("MMMM dd, yyyy")</dd>
+            </dl>
+        </div>
+    </div>
+</div>
