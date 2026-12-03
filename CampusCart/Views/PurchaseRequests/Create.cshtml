@@ -1,0 +1,45 @@
+﻿@model CampusCart.ViewModels.CreatePurchaseRequestViewModel
+
+@{
+    ViewData["Title"] = "Request to Purchase";
+}
+
+<div class="container py-4" style="max-width: 600px;">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <h1 class="h4 mb-1">Request to Purchase</h1>
+            <p class="text-muted small mb-4">
+                <strong>@Model.ProductTitle</strong> &middot;
+                <span class="text-primary fw-semibold">@Model.ProductPrice.ToString("N2")</span> &middot;
+                Seller: @Model.SellerName
+            </p>
+
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <input asp-for="ProductId" type="hidden" />
+                <input asp-for="ProductTitle" type="hidden" />
+                <input asp-for="ProductPrice" type="hidden" />
+                <input asp-for="SellerName" type="hidden" />
+
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Message" class="form-label"></label>
+                    <textarea asp-for="Message" rows="3" class="form-control"
+                              placeholder="Optional note about campus pickup time or preferred meeting spot..."></textarea>
+                    <span asp-validation-for="Message" class="text-danger small"></span>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a asp-controller="Products" asp-action="Details" asp-route-id="@Model.ProductId"
+                       class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Send Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

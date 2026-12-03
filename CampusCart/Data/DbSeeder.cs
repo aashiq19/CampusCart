@@ -17,6 +17,11 @@ public class DbSeeder
         var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
         var configuration = services.GetRequiredService<IConfiguration>();
 
+        var environment = services.GetRequiredService<IHostEnvironment>();
+        if (environment.IsDevelopment())
+        {
+            await context.Database.EnsureDeletedAsync();// reset db everytime
+        }
         // Apply pending EF Core migrations automatically on startup
         await context.Database.MigrateAsync();
 

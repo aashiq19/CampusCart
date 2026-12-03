@@ -419,7 +419,7 @@ namespace CampusCart.Migrations
 
                     b.HasIndex("BuyerId");
 
-                    b.HasIndex("ProductId");
+                    b.HasIndex("ProductId", "BuyerId", "Status");
 
                     b.ToTable("PurchaseRequests");
                 });
@@ -921,7 +921,7 @@ namespace CampusCart.Migrations
                     b.HasOne("CampusCart.Models.Product", "Product")
                         .WithMany("PurchaseRequests")
                         .HasForeignKey("ProductId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Buyer");

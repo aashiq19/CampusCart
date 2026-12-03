@@ -5,6 +5,7 @@ using CampusCart.Services;
 using CampusCart.Services.ServiceContracts;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
 // custom DI here
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'CampusCartContext' not found.");
@@ -23,8 +24,8 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 
 
 builder.Services.AddScoped<IProductService, ProductService>();// injecting ProductService
-
 builder.Services.AddScoped<IFileStorageService, LocalFileStorageService>();
+builder.Services.AddScoped<IPurchaseRequestService, PurchaseRequestService>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();

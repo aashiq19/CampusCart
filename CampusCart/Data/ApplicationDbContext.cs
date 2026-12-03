@@ -220,5 +220,20 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .WithMany(r => r.ModerationLogs)
             .HasForeignKey(ml => ml.ReportId)
             .OnDelete(DeleteBehavior.Restrict);
+        // --- 8. PurchaseRequest ---
+        modelBuilder.Entity<PurchaseRequest>()
+            .HasOne(pr => pr.Product)
+            .WithMany(p => p.PurchaseRequests)
+            .HasForeignKey(pr => pr.ProductId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<PurchaseRequest>()
+            .HasOne(pr => pr.Buyer)
+            .WithMany()
+            .HasForeignKey(pr => pr.BuyerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<PurchaseRequest>()
+            .HasIndex(pr => new { pr.ProductId, pr.BuyerId, pr.Status });
     }
 }
