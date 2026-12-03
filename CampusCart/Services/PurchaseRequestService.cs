@@ -194,4 +194,59 @@ public class PurchaseRequestService : IPurchaseRequestService
         await _context.SaveChangesAsync();
         return ServiceResult.Ok();
     }
+
+    public async Task<ServiceResult> CreateRequestAsync(int productId, string buyerId, decimal? proposedPrice, string? message)
+    {
+        var product = await _context.Products.FirstOrDefaultAsync(p => p.Id == productId);
+
+        if (product is null)
+            return ServiceResult.Fail("Listing not found.");
+
+        if (product.SellerId == buyerId)
+            return ServiceResult.Fail("You cannot submit a purchase request for your own listing.");
+
+        if (product.Status != ProductStatus.Available)
+            return ServiceResult.Fail("This item is no longer available for purchase requests.");
+
+        if (proposedPrice is <= 0)
+            return ServiceResult.Fail("Proposed price must be greater than zero.");
+
+        bool hasActiveRequest = await _context.PurchaseRequests.AnyAsync(pr =>
+            pr.ProductId == productId &&
+            pr.BuyerId == buyerId &&
+            pr.Status == PurchaseRequestStatus.Pending);
+
+        if (hasActiveRequest)
+            return ServiceResult.Fail("You already have a pending purchase request for this item.");
+
+        var request = new PurchaseRequest
+        {
+            ProductId = productId,
+            BuyerId = buyerId,
+            ProposedPrice = proposedPrice,
+            Message = string.IsNullOrWhiteSpace(message) ? null : message.Trim(),
+            Status = PurchaseRequestStatus.Pending,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        _context.PurchaseRequests.Add(request);
+        await _context.SaveChangesAsync();
+
+        return ServiceResult.Ok(request.Id);
+    }
+
+    public async Task<CreatePurchaseRequestViewModel?> GetCreateFormAsync(int productId)
+    {
+        return await _context.Products
+        .AsNoTracking()
+        .Where(p => p.Id == productId && p.Status != ProductStatus.Removed)
+        .Select(p => new CreatePurchaseRequestViewModel
+        {
+            ProductId = p.Id,
+            ProductTitle = p.Title,
+            ProductPrice = p.Price,
+            SellerName = p.Seller.FullName
+        })
+        .FirstOrDefaultAsync();
+    }
 }

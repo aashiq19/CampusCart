@@ -43,6 +43,7 @@
                     <thead class="table-light">
                         <tr>
                             <th>Listing</th>
+                            <th>Offer</th>
                             <th>Buyer</th>
                             <th>Note</th>
                             <th>Status</th>
@@ -69,6 +70,7 @@
                                     </a>
                                     <div class="small text-muted">@req.Product?.Price.ToString("N2")</div>
                                 </td>
+                                <td class="small">@(req.ProposedPrice?.ToString("N2") ?? "—")</td>
                                 <td>
                                     <div class="fw-semibold">@req.Buyer?.FullName</div>
                                     <div class="small text-muted">ID: @req.Buyer?.StudentId</div>

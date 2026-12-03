@@ -8,7 +8,8 @@ namespace CampusCart.ServiceContracts;
 
 public interface IPurchaseRequestService
 {
-    Task<ServiceResult> CreateRequestAsync(int productId, string buyerId, string? message);
+    Task<CreatePurchaseRequestViewModel?> GetCreateFormAsync(int productId);
+    Task<ServiceResult> CreateRequestAsync(int productId, string buyerId, decimal? proposedPrice, string? message);
     Task<PurchaseRequestDashboardViewModel> GetDashboardRequestsAsync(string userId);
     Task<ServiceResult> CancelRequestAsync(int requestId, string buyerId);
     Task<ServiceResult> AcceptRequestAsync(int requestId, string sellerId);

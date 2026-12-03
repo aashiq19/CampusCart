@@ -129,9 +129,26 @@
                     }
                     else
                     {
-                        <div class="alert alert-secondary small mb-0">
-                            Purchase requests and campus handover coordination will be available in the next sprint.
-                        </div>
+                        if (Model.Status == ProductStatus.Available)
+                        {
+                            if (User.Identity?.IsAuthenticated == true)
+                            {
+                                <a asp-controller="PurchaseRequests" asp-action="Create" asp-route-productId="@Model.Id"
+                                   class="btn btn-primary w-100">Request to Purchase</a>
+                            }
+                            else
+                            {
+                                <a asp-controller="Account" asp-action="Login"
+                                   asp-route-returnUrl="@Url.Action("Details", "Products", new { id = Model.Id })"
+                                   class="btn btn-outline-primary w-100">Sign in to request this item</a>
+                            }
+                        }
+                        else
+                        {
+                            <div class="alert alert-secondary small mb-0">
+                                This item is <strong>@Model.Status</strong> and is not accepting purchase requests.
+                            </div>
+                        }
                     }
                 </div>
             </div>

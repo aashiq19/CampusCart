@@ -13,71 +13,41 @@ namespace CampusCart.Controllers;
 public class PurchaseRequestsController : Controller
 {
     private readonly IPurchaseRequestService _requestService;
-    private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
 
-    public PurchaseRequestsController(IPurchaseRequestService requestService, ApplicationDbContext context, UserManager<ApplicationUser> userManager)
+    public PurchaseRequestsController(IPurchaseRequestService requestService, UserManager<ApplicationUser> userManager)
     {
         _requestService = requestService;
-        _context = context;
         _userManager = userManager;
     }
 
-    // GET: /PurchaseRequests
     [HttpGet]
     public async Task<IActionResult> Index()
     {
         string? userId = _userManager.GetUserId(User);
-        if (string.IsNullOrEmpty(userId))
-        {
-            return Challenge();
-        }
+        if (userId is null) return Challenge();
 
-        var vm = await _requestService.GetDashboardRequestsAsync(userId);
-        return View(vm);
+        return View(await _requestService.GetDashboardRequestsAsync(userId));
     }
 
-    // GET: /PurchaseRequests/Create?productId=5
     [HttpGet]
     public async Task<IActionResult> Create(int productId)
     {
-        var product = await _context.Products
-            .Include(p => p.Seller)
-            .FirstOrDefaultAsync(p => p.Id == productId);
-
-        if (product is null)
-        {
-            return NotFound();
-        }
-
-        var vm = new CreatePurchaseRequestViewModel
-        {
-            ProductId = product.Id,
-            ProductTitle = product.Title,
-            ProductPrice = product.Price,
-            SellerName = product.Seller?.FullName ?? "Student Seller"
-        };
-
-        return View(vm);
+        var vm = await _requestService.GetCreateFormAsync(productId);
+        return vm is null ? NotFound() : View(vm);
     }
 
-    // POST: /PurchaseRequests/Create
-    [HttpPost]
-    [ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CreatePurchaseRequestViewModel vm)
     {
         string? userId = _userManager.GetUserId(User);
-        if (string.IsNullOrEmpty(userId))
-        {
-            return Challenge();
-        }
+        if (userId is null) return Challenge();
 
-        if (!ModelState.IsValid)
-        {
-            return View(vm);
-        }
+        if (!ModelState.IsValid) return View(vm);
 
-        var result = await _requestService.CreateRequestAsync(vm.ProductId, userId, vm.Message);
+        var result = await _requestService.CreateRequestAsync(
+            vm.ProductId, userId, vm.ProposedPrice, vm.Message);
+
         if (!result.Success)
         {
             TempData["ErrorMessage"] = result.Error ?? "Could not submit purchase request.";
@@ -88,53 +58,36 @@ public class PurchaseRequestsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // POST: /PurchaseRequests/Cancel/10
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Cancel(int id)
+    [HttpPost, ValidateAntiForgeryToken]
+    public Task<IActionResult> Cancel(int id)
     {
-        string? userId = _userManager.GetUserId(User);
-        if (string.IsNullOrEmpty(userId))
-        {
-            return Challenge();
-        }
-
-        var result = await _requestService.CancelRequestAsync(id, userId);
-        TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] = result.Success ? "Purchase request cancelled." : (result.Error ?? "Could not cancel request.");
-
-        return RedirectToAction(nameof(Index));
+        return RunAsync(u => _requestService.CancelRequestAsync(id, u),
+                 "Purchase request cancelled.", "Could not cancel request.");
     }
 
-    // POST: /PurchaseRequests/Accept/10
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Accept(int id)
+    [HttpPost, ValidateAntiForgeryToken]
+    public Task<IActionResult> Accept(int id)
     {
-        string? userId = _userManager.GetUserId(User);
-        if (string.IsNullOrEmpty(userId))
-        {
-            return Challenge();
-        }
-
-        var result = await _requestService.AcceptRequestAsync(id, userId);
-        TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] = result.Success ? "Request accepted and listing marked as Reserved." : (result.Error ?? "Could not accept request.");
-
-        return RedirectToAction(nameof(Index));
+        return RunAsync(u => _requestService.AcceptRequestAsync(id, u),
+                 "Request accepted and listing marked as Reserved.", "Could not accept request.");
     }
 
-    // POST: /PurchaseRequests/Reject/10
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Reject(int id)
+    [HttpPost, ValidateAntiForgeryToken]
+    public Task<IActionResult> Reject(int id)
+    {
+        return RunAsync(u => _requestService.RejectRequestAsync(id, u),
+                     "Purchase request rejected.", "Could not reject request.");
+    }
+
+    // Shared helper: resolve user, call service, set TempData, redirect.
+    private async Task<IActionResult> RunAsync(Func<string, Task<DTOs.Products.ServiceResult>> action, string successMessage, string fallbackError)
     {
         string? userId = _userManager.GetUserId(User);
-        if (string.IsNullOrEmpty(userId))
-        {
-            return Challenge();
-        }
+        if (userId is null) return Challenge();
 
-        var result = await _requestService.RejectRequestAsync(id, userId);
-        TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] = result.Success ? "Purchase request rejected." : (result.Error ?? "Could not reject request.");
+        var result = await action(userId);
+        TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] =
+            result.Success ? successMessage : (result.Error ?? fallbackError);
 
         return RedirectToAction(nameof(Index));
     }
