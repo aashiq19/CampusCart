@@ -54,13 +54,8 @@ public class ProductsController : Controller
             : null;
         bool isAdmin = User.IsInRole(AppRoles.Admin);
 
-        var product = await _productService.GetByIdAsync(id, currentUserId, isAdmin);
-        if (product is null)
-        {
-            return NotFound();
-        }
-
-        return View(product);
+        var vm = await _productService.GetDetailsAsync(id, currentUserId, isAdmin);
+        return vm is null ? NotFound() : View(vm);
     }
 
     // GET: /Products/MyListings

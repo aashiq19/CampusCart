@@ -1,18 +1,20 @@
 ﻿@using System.Security.Claims
 @using CampusCart.Data
-@using CampusCart.Models
 @using CampusCart.Enums
-@model Product
+@model CampusCart.ViewModels.ProductDetailsViewModel
 
 @{
-    ViewData["Title"] = Model.Title;
+    var product = Model.Product;
+    var seller = Model.Seller;
+    ViewData["Title"] = product.Title;
+
     var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-    bool isOwner = !string.IsNullOrEmpty(currentUserId) && Model.SellerId == currentUserId;
+    bool isOwner = !string.IsNullOrEmpty(currentUserId) && product.SellerId == currentUserId;
     bool isAdmin = User.IsInRole(AppRoles.Admin);
     bool canManage = isOwner || isAdmin;
 
-    var orderedImages = Model.Images.OrderByDescending(i => i.IsPrimary).ThenBy(i => i.DisplayOrder).ToList();
-    var badgeClass = Model.Status switch
+    var orderedImages = product.Images.OrderByDescending(i => i.IsPrimary).ThenBy(i => i.DisplayOrder).ToList();
+    var badgeClass = product.Status switch
     {
         ProductStatus.Available => "bg-success",
         ProductStatus.Reserved => "bg-warning text-dark",
@@ -25,7 +27,7 @@
     <nav aria-label="breadcrumb" class="mb-3">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a asp-action="Index">Catalog</a></li>
-            <li class="breadcrumb-item active" aria-current="page">@Model.Title</li>
+            <li class="breadcrumb-item active" aria-current="page">@product.Title</li>
         </ol>
     </nav>
 
@@ -45,22 +47,21 @@
     }
 
     <div class="row g-4">
-        <!-- Gallery Column -->
+        <!-- Gallery -->
         <div class="col-lg-7">
             <div class="card shadow-sm">
                 @if (orderedImages.Any())
                 {
-                    var mainImg = orderedImages.First();
-                    <img id="mainProductImage" src="@mainImg.ImagePath" class="card-img-top"
-                         alt="@Model.Title" style="max-height: 440px; object-fit: cover;" />
+                    <img id="mainProductImage" src="@orderedImages.First().ImagePath" class="card-img-top"
+                         alt="@product.Title" style="max-height: 440px; object-fit: cover;" />
 
                     @if (orderedImages.Count > 1)
                     {
                         <div class="card-body d-flex gap-2 overflow-auto">
                             @foreach (var img in orderedImages)
                             {
-                                <img src="@img.ImagePath" alt="Thumbnail for @Model.Title"
-                                     class="rounded border thumb-img"
+                                <img src="@img.ImagePath" alt="Thumbnail for @product.Title"
+                                     class="rounded border" role="button"
                                      style="width: 78px; height: 78px; object-fit: cover; cursor: pointer;"
                                      onclick="document.getElementById('mainProductImage').src = this.src;" />
                             }
@@ -69,89 +70,135 @@
                 }
                 else
                 {
-                    <div class="d-flex align-items-center justify-content-center bg-light text-muted"
-                         style="height: 360px;">
+                    <div class="d-flex align-items-center justify-content-center bg-light text-muted" style="height: 360px;">
                         <span>No images uploaded for this listing</span>
                     </div>
                 }
             </div>
         </div>
 
-        <!-- Info & Actions Column -->
+        <!-- Info -->
         <div class="col-lg-5">
-            <div class="card shadow-sm">
+            <div class="card shadow-sm mb-3">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="badge bg-info text-dark">@Model.Category?.Name</span>
-                        <span class="badge @badgeClass">@Model.Status</span>
+                        <span class="badge bg-info text-dark">@product.Category?.Name</span>
+                        <span class="badge @badgeClass">@product.Status</span>
                     </div>
 
-                    <h1 class="h3 mb-2">@Model.Title</h1>
-                    <div class="fs-3 fw-bold text-primary mb-3">@Model.Price.ToString("N2")</div>
+                    <h1 class="h3 mb-2">@product.Title</h1>
+                    <div class="fs-3 fw-bold text-primary mb-3">@product.Price.ToString("N2")</div>
 
                     <dl class="row small mb-3">
                         <dt class="col-sm-4 text-muted">Condition</dt>
-                        <dd class="col-sm-8">@Model.Condition</dd>
-
-                        <dt class="col-sm-4 text-muted">Seller</dt>
-                        <dd class="col-sm-8">@(Model.Seller?.FullName ?? Model.Seller?.UserName ?? "Student")</dd>
-
+                        <dd class="col-sm-8">@product.Condition</dd>
                         <dt class="col-sm-4 text-muted">Posted</dt>
-                        <dd class="col-sm-8">@Model.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")</dd>
+                        <dd class="col-sm-8">@product.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")</dd>
                     </dl>
 
                     <h2 class="h6 text-uppercase text-muted">Description</h2>
-                    <p class="mb-4" style="white-space: pre-line;">@Model.Description</p>
+                    <p class="mb-4" style="white-space: pre-line;">@product.Description</p>
 
                     @if (canManage)
                     {
                         <hr />
                         <h2 class="h6 mb-3">Manage Listing</h2>
-
                         <div class="d-flex flex-wrap gap-2 mb-3">
-                            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">
-                                Edit Listing
-                            </a>
-
-                            <form asp-action="Delete" asp-route-id="@Model.Id" method="post"
+                            <a asp-action="Edit" asp-route-id="@product.Id" class="btn btn-outline-primary">Edit Listing</a>
+                            <form asp-action="Delete" asp-route-id="@product.Id" method="post"
                                   onsubmit="return confirm('Remove this listing from the catalog?');">
                                 @Html.AntiForgeryToken()
                                 <button type="submit" class="btn btn-outline-danger">Remove</button>
                             </form>
                         </div>
-
-                        <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+                        <form asp-action="UpdateStatus" asp-route-id="@product.Id" method="post" class="d-flex gap-2">
                             @Html.AntiForgeryToken()
                             <select name="status" class="form-select form-select-sm"
                                     asp-items="Html.GetEnumSelectList<ProductStatus>()"></select>
                             <button type="submit" class="btn btn-sm btn-secondary text-nowrap">Update Status</button>
                         </form>
                     }
-                    else
+                    else if (product.Status == ProductStatus.Available)
                     {
-                        if (Model.Status == ProductStatus.Available)
+                        if (User.Identity?.IsAuthenticated == true)
                         {
-                            if (User.Identity?.IsAuthenticated == true)
-                            {
-                                <a asp-controller="PurchaseRequests" asp-action="Create" asp-route-productId="@Model.Id"
-                                   class="btn btn-primary w-100">Request to Purchase</a>
-                            }
-                            else
-                            {
-                                <a asp-controller="Account" asp-action="Login"
-                                   asp-route-returnUrl="@Url.Action("Details", "Products", new { id = Model.Id })"
-                                   class="btn btn-outline-primary w-100">Sign in to request this item</a>
-                            }
+                            <a asp-controller="PurchaseRequests" asp-action="Create" asp-route-productId="@product.Id"
+                               class="btn btn-primary w-100">Request to Purchase</a>
                         }
                         else
                         {
-                            <div class="alert alert-secondary small mb-0">
-                                This item is <strong>@Model.Status</strong> and is not accepting purchase requests.
-                            </div>
+                            <a asp-controller="Account" asp-action="Login"
+                               asp-route-returnUrl="@Url.Action("Details", "Products", new { id = product.Id })"
+                               class="btn btn-outline-primary w-100">Sign in to request this item</a>
                         }
                     }
+                    else
+                    {
+                        <div class="alert alert-secondary small mb-0">
+                            This item is <strong>@product.Status</strong> and is not accepting purchase requests.
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Seller card -->
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h2 class="h6 text-uppercase text-muted mb-3">Seller</h2>
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        @if (!string.IsNullOrWhiteSpace(seller.ProfileImageUrl))
+                        {
+                            <img src="@seller.ProfileImageUrl" alt="@seller.FullName" class="rounded-circle border"
+                                 style="width: 56px; height: 56px; object-fit: cover;" />
+                        }
+                        else
+                        {
+                            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold"
+                                 style="width: 56px; height: 56px;">
+                                @char.ToUpperInvariant(seller.FullName.FirstOrDefault())
+                            </div>
+                        }
+                        <div>
+                            <a asp-controller="Users" asp-action="Seller" asp-route-id="@seller.Id"
+                               class="fw-semibold text-dark text-decoration-none">@seller.FullName</a>
+                            <div class="small text-muted">
+                                @(seller.AverageRating > 0
+                                    ? $"★ {seller.AverageRating:0.0} ({seller.ReviewCount} reviews)"
+                                    : "No ratings yet")
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row text-center small mb-3">
+                        <div class="col"><div class="fw-bold">@seller.ActiveListings</div><div class="text-muted">Active</div></div>
+                        <div class="col"><div class="fw-bold">@seller.SoldCount</div><div class="text-muted">Sold</div></div>
+                        <div class="col"><div class="fw-bold">@seller.MemberSince.ToLocalTime().ToString("MMM yyyy")</div><div class="text-muted">Joined</div></div>
+                    </div>
+                    <a asp-controller="Users" asp-action="Seller" asp-route-id="@seller.Id"
+                       class="btn btn-sm btn-outline-secondary w-100">View seller profile &amp; listing history</a>
                 </div>
             </div>
         </div>
     </div>
+
+    @if (Model.MoreFromSeller.Any())
+    {
+        <h2 class="h5 mt-5 mb-3">More from @seller.FullName</h2>
+        <div class="row row-cols-2 row-cols-md-4 g-3">
+            @foreach (var p in Model.MoreFromSeller)
+            {
+                <div class="col"><partial name="_ProductMiniCard" model="p" /></div>
+            }
+        </div>
+    }
+
+    @if (Model.RelatedProducts.Any())
+    {
+        <h2 class="h5 mt-5 mb-3">Similar items in @product.Category?.Name</h2>
+        <div class="row row-cols-2 row-cols-md-4 g-3">
+            @foreach (var p in Model.RelatedProducts)
+            {
+                <div class="col"><partial name="_ProductMiniCard" model="p" /></div>
+            }
+        </div>
+    }
 </div>

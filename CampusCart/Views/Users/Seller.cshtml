@@ -1,0 +1,90 @@
+﻿@using CampusCart.Enums
+@model CampusCart.ViewModels.SellerProfileViewModel
+
+@{
+    var s = Model.Seller;
+    ViewData["Title"] = $"{s.FullName} – Seller";
+    var tabs = new (string Label, ProductStatus? Value)[]
+    {
+        ("All", null),
+        ("Available", ProductStatus.Available),
+        ("Reserved", ProductStatus.Reserved),
+        ("Sold", ProductStatus.Sold)
+    };
+}
+
+<div class="container py-4">
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-4 d-flex flex-column flex-sm-row align-items-center gap-4">
+            @if (!string.IsNullOrWhiteSpace(s.ProfileImageUrl))
+            {
+                <img src="@s.ProfileImageUrl" alt="@s.FullName" class="rounded-circle border"
+                     style="width: 96px; height: 96px; object-fit: cover;" />
+            }
+            else
+            {
+                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold fs-3"
+                     style="width: 96px; height: 96px;">
+                    @char.ToUpperInvariant(s.FullName.FirstOrDefault())
+                </div>
+            }
+
+            <div class="text-center text-sm-start flex-grow-1">
+                <h1 class="h3 mb-1">@s.FullName</h1>
+                <div class="text-muted small mb-2">Member since @s.MemberSince.ToLocalTime().ToString("MMMM yyyy")</div>
+                <span class="badge bg-light text-dark border">
+                    @(s.AverageRating > 0 ? $"★ {s.AverageRating:0.0} / 5.0 · {s.ReviewCount} reviews" : "No ratings yet")
+                </span>
+                @if (s.AccountStatus != AccountStatus.Active)
+                {
+                    <span class="badge bg-warning text-dark ms-1">@s.AccountStatus</span>
+                }
+            </div>
+
+            <div class="d-flex gap-4 text-center">
+                <div><div class="h4 mb-0">@s.ActiveListings</div><div class="small text-muted">Active</div></div>
+                <div><div class="h4 mb-0">@s.SoldCount</div><div class="small text-muted">Sold</div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h2 class="h5 mb-0">Listing History</h2>
+        <ul class="nav nav-pills small">
+            @foreach (var t in tabs)
+            {
+                <li class="nav-item">
+                    <a class="nav-link py-1 @(Model.StatusFilter == t.Value ? "active" : "")"
+                       asp-action="Seller" asp-route-id="@s.Id" asp-route-status="@t.Value">@t.Label</a>
+                </li>
+            }
+        </ul>
+    </div>
+
+    @if (!Model.Listings.Any())
+    {
+        <div class="text-center py-5 border rounded bg-white text-muted">No listings to show.</div>
+    }
+    else
+    {
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3">
+            @foreach (var p in Model.Listings)
+            {
+                var badge = p.Status switch
+                {
+                    ProductStatus.Available => "bg-success",
+                    ProductStatus.Reserved => "bg-warning text-dark",
+                    ProductStatus.Sold => "bg-secondary",
+                    _ => "bg-dark"
+                };
+                <div class="col">
+                    <partial name="_ProductMiniCard" model="p" />
+                    <div class="mt-1 d-flex justify-content-between small">
+                        <span class="badge @badge">@p.Status</span>
+                        <span class="text-muted">@p.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")</span>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

@@ -3,6 +3,7 @@ using CampusCart.Enums;
 using CampusCart.Models;
 using CampusCart.ServiceContracts;
 using CampusCart.Services.ServiceContracts;
+using CampusCart.ViewModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusCart.Services;
@@ -12,12 +13,13 @@ public class ProductService : IProductService
     private readonly ApplicationDbContext _context;
     private readonly IFileStorageService _fileStorage;
 
-    public ProductService(ApplicationDbContext context, IFileStorageService fileStorage)
+    private readonly IUserService _userService;
+    public ProductService(ApplicationDbContext context, IFileStorageService fileStorage, IUserService userService)
     {
         _context = context;
         _fileStorage = fileStorage;
+        _userService = userService;
     }
-
     public async Task<List<Product>> GetCatalogAsync(
         ProductFilterDto filter,
         string? currentUserId = null,
@@ -365,4 +367,50 @@ public class ProductService : IProductService
 
         return ServiceResult.Ok();
     }
+
+    public async Task<ProductDetailsViewModel?> GetDetailsAsync(
+        int id, string? currentUserId = null, bool isAdmin = false)
+    {
+        var product = await GetByIdAsync(id, currentUserId, isAdmin);
+        if (product is null)
+        {
+            return null;
+        }
+
+        var seller = await _userService.GetSellerSummaryAsync(product.SellerId);
+        if (seller is null)
+        {
+            return null;
+        }
+
+        var moreFromSeller = await _context.Products
+            .AsNoTracking()
+            .Include(p => p.Images.OrderBy(i => i.DisplayOrder))
+            .Where(p => p.SellerId == product.SellerId
+                        && p.Id != product.Id
+                        && p.Status == ProductStatus.Available)
+            .OrderByDescending(p => p.CreatedAt)
+            .Take(4)
+            .ToListAsync();
+
+        var related = await _context.Products
+            .AsNoTracking()
+            .Include(p => p.Images.OrderBy(i => i.DisplayOrder))
+            .Where(p => p.CategoryId == product.CategoryId
+                        && p.Id != product.Id
+                        && p.SellerId != product.SellerId
+                        && p.Status == ProductStatus.Available)
+            .OrderByDescending(p => p.CreatedAt)
+            .Take(4)
+            .ToListAsync();
+
+        return new ProductDetailsViewModel
+        {
+            Product = product,
+            Seller = seller,
+            MoreFromSeller = moreFromSeller,
+            RelatedProducts = related
+        };
+    }
 }
+    

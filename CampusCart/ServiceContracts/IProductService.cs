@@ -1,7 +1,7 @@
 ﻿using CampusCart.DTOs.Products;
 using CampusCart.Enums;
 using CampusCart.Models;
-
+using CampusCart.ViewModels;
 namespace CampusCart.Services.ServiceContracts;
 
 public interface IProductService
@@ -15,4 +15,6 @@ public interface IProductService
     Task<ServiceResult> SoftDeleteAsync(int productId, string currentUserId, bool isAdmin);
     Task<ServiceResult> DeleteImageAsync(int productId, int imageId, string userId, bool isAdmin = false);
     Task<ServiceResult> SetPrimaryImageAsync(int productId, int imageId, string userId, bool isAdmin = false);
+
+    Task<ProductDetailsViewModel?> GetDetailsAsync(int id, string? currentUserId = null, bool isAdmin = false);
 }

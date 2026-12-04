@@ -1,0 +1,21 @@
+﻿@model CampusCart.Models.Product
+@{
+    var img = Model.Images.FirstOrDefault(i => i.IsPrimary) ?? Model.Images.FirstOrDefault();
+}
+<div class="card h-100 shadow-sm">
+    <a asp-controller="Products" asp-action="Details" asp-route-id="@Model.Id" class="text-decoration-none">
+        @if (img is not null)
+        {
+            <img src="@img.ImagePath" class="card-img-top" alt="@Model.Title" style="height: 130px; object-fit: cover;" />
+        }
+        else
+        {
+            <div class="d-flex align-items-center justify-content-center bg-light text-muted small" style="height: 130px;">No Image</div>
+        }
+    </a>
+    <div class="card-body p-2">
+        <a asp-controller="Products" asp-action="Details" asp-route-id="@Model.Id"
+           class="small fw-semibold text-dark text-decoration-none d-block text-truncate">@Model.Title</a>
+        <div class="text-primary fw-bold small">@Model.Price.ToString("N2")</div>
+    </div>
+</div>
