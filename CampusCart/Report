@@ -2,17 +2,16 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CampusMarket.Models;
 
-public enum ReportTargetType { Listing, Review, User }
+public enum ReportTargetType { Listing, User }
 public enum ReportStatus { Open, Resolved, Dismissed }
 
-// SHARED: one report table serves listings, reviews and users (R11, R17, R10).
 public class Report
 {
     public int Id { get; set; }
 
     [Required] public string ReporterId { get; set; } = "";
     public ReportTargetType TargetType { get; set; }
-    public int? TargetId { get; set; }          // Product.Id or Review.Id
+    public int? TargetId { get; set; }          // Product.Id when TargetType == Listing
     public string? TargetUserId { get; set; }   // set when TargetType == User
 
     [Required, StringLength(60)] public string Reason { get; set; } = "";
@@ -21,21 +20,10 @@ public class Report
     public ReportStatus Status { get; set; } = ReportStatus.Open;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? ResolvedAt { get; set; }
-    public string? ResolvedById { get; set; }
-    public string? ActionTaken { get; set; }    // "Content removed", "User warned", "Dismissed"
+    public string? ActionTaken { get; set; }    // filled in later by an admin
     [StringLength(500)] public string? AdminNote { get; set; }
 }
 
-public class ModerationLog
-{
-    public int Id { get; set; }
-    public string AdminId { get; set; } = "";
-    public int ReportId { get; set; }
-    public string Action { get; set; } = "";
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-}
-
-// R11 form
 public class ReportFormViewModel
 {
     public ReportTargetType TargetType { get; set; }
