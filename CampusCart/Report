@@ -1,0 +1,38 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace CampusMarket.Models;
+
+public enum ReportTargetType { Listing, User }
+public enum ReportStatus { Open, Resolved, Dismissed }
+
+public class Report
+{
+    public int Id { get; set; }
+
+    [Required] public string ReporterId { get; set; } = "";
+    public ReportTargetType TargetType { get; set; }
+    public int? TargetId { get; set; }          // Product.Id when TargetType == Listing
+    public string? TargetUserId { get; set; }   // set when TargetType == User
+
+    [Required, StringLength(60)] public string Reason { get; set; } = "";
+    [StringLength(500)] public string? Details { get; set; }
+
+    public ReportStatus Status { get; set; } = ReportStatus.Open;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? ResolvedAt { get; set; }
+    public string? ActionTaken { get; set; }    // filled in later by an admin
+    [StringLength(500)] public string? AdminNote { get; set; }
+}
+
+public class ReportFormViewModel
+{
+    public ReportTargetType TargetType { get; set; }
+    public int? TargetId { get; set; }
+    public string? TargetUserId { get; set; }
+    public string TargetSummary { get; set; } = "";
+
+    [Required(ErrorMessage = "Choose a reason.")] public string Reason { get; set; } = "";
+    [StringLength(500)] public string? Details { get; set; }
+
+    public IEnumerable<string> Reasons { get; set; } = Array.Empty<string>();
+}
