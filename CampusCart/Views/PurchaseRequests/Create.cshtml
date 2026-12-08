@@ -22,12 +22,14 @@
                 <input asp-for="SellerName" type="hidden" />
 
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
                 <div class="mb-3">
                     <label asp-for="ProposedPrice" class="form-label"></label>
                     <input asp-for="ProposedPrice" type="number" step="0.01" min="0.01" class="form-control"
                            placeholder="Leave blank to accept the listed price" />
                     <span asp-validation-for="ProposedPrice" class="text-danger small"></span>
                 </div>
+
                 <div class="mb-3">
                     <label asp-for="Message" class="form-label"></label>
                     <textarea asp-for="Message" rows="3" class="form-control"

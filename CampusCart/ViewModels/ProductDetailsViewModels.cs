@@ -29,4 +29,4 @@ public class SellerProfileViewModel
     public SellerSummaryViewModel Seller { get; set; } = null!;
     public List<Product> Listings { get; set; } = new();
     public ProductStatus? StatusFilter { get; set; }
-}   
+}

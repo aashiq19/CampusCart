@@ -5,7 +5,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CampusCart.Models;
 
-public class ApplicationUser: IdentityUser
+public class ApplicationUser : IdentityUser
 {
     [Required]
     [StringLength(120)]

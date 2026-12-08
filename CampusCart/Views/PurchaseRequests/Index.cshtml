@@ -3,13 +3,21 @@
 
 @{
     ViewData["Title"] = "Purchase Requests";
+    string Badge(PurchaseRequestStatus s) => s switch
+    {
+        PurchaseRequestStatus.Pending => "bg-warning text-dark",
+        PurchaseRequestStatus.Accepted => "bg-success",
+        PurchaseRequestStatus.Rejected => "bg-danger",
+        PurchaseRequestStatus.Cancelled => "bg-secondary",
+        _ => "bg-dark"
+    };
 }
 
 <div class="container py-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
             <h1 class="h3 mb-1">Purchase Requests</h1>
-            <p class="text-muted mb-0">Review incoming buyer requests on your listings or track requests you submitted.</p>
+            <p class="text-muted mb-0">Review incoming requests on your listings or track requests you sent.</p>
         </div>
         <a asp-controller="Products" asp-action="Index" class="btn btn-outline-secondary">Browse Catalog</a>
     </div>
@@ -29,7 +37,7 @@
         </div>
     }
 
-    <!-- Incoming Requests (As Seller) -->
+    <!-- Incoming (as seller) -->
     <h2 class="h5 mb-3">Incoming Requests (Your Listings)</h2>
     @if (!Model.IncomingRequests.Any())
     {
@@ -53,43 +61,45 @@
                     <tbody>
                         @foreach (var req in Model.IncomingRequests)
                         {
-                            var badgeClass = req.Status switch
-                            {
-                                PurchaseRequestStatus.Pending => "bg-warning text-dark",
-                                PurchaseRequestStatus.Accepted => "bg-success",
-                                PurchaseRequestStatus.Rejected => "bg-danger",
-                                PurchaseRequestStatus.Cancelled => "bg-secondary",
-                                _ => "bg-dark"
-                            };
-
                             <tr>
                                 <td>
                                     <a asp-controller="Products" asp-action="Details" asp-route-id="@req.ProductId"
-                                       class="fw-semibold text-dark text-decoration-none">
-                                        @req.Product?.Title
-                                    </a>
-                                    <div class="small text-muted">@req.Product?.Price.ToString("N2")</div>
+                                       class="fw-semibold text-dark text-decoration-none">@req.Product.Title</a>
+                                    <div class="small text-muted">Listed: @req.Product.Price.ToString("N2")</div>
                                 </td>
-                                <td class="small">@(req.ProposedPrice?.ToString("N2") ?? "—")</td>
+                                <td class="small">@(req.ProposedPrice?.ToString("N2") ?? "Listed price")</td>
                                 <td>
-                                    <div class="fw-semibold">@req.Buyer?.FullName</div>
-                                    <div class="small text-muted">ID: @req.Buyer?.StudentId</div>
+                                    <a asp-controller="Users" asp-action="Seller" asp-route-id="@req.BuyerId"
+                                       class="fw-semibold text-dark text-decoration-none">@req.Buyer.FullName</a>
+                                    <div class="small text-muted">ID: @req.Buyer.StudentId</div>
+                                    @if (req.Status == PurchaseRequestStatus.Accepted && !string.IsNullOrWhiteSpace(req.Buyer.PhoneNumber))
+                                    {
+                                        <div class="small text-muted">Phone: @req.Buyer.PhoneNumber</div>
+                                    }
                                 </td>
                                 <td class="small">@(string.IsNullOrWhiteSpace(req.Message) ? "—" : req.Message)</td>
-                                <td><span class="badge @badgeClass">@req.Status</span></td>
+                                <td><span class="badge @Badge(req.Status)">@req.Status</span></td>
                                 <td class="text-end">
                                     @if (req.Status == PurchaseRequestStatus.Pending)
                                     {
                                         <div class="d-inline-flex gap-1">
-                                            <form asp-action="Accept" asp-route-id="@req.Id" method="post" class="d-inline">
+                                            <form asp-action="Accept" asp-route-id="@req.Id" method="post">
                                                 @Html.AntiForgeryToken()
                                                 <button type="submit" class="btn btn-sm btn-success">Accept</button>
                                             </form>
-                                            <form asp-action="Reject" asp-route-id="@req.Id" method="post" class="d-inline">
+                                            <form asp-action="Reject" asp-route-id="@req.Id" method="post">
                                                 @Html.AntiForgeryToken()
                                                 <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
                                             </form>
                                         </div>
+                                    }
+                                    else if (req.Status == PurchaseRequestStatus.Accepted)
+                                    {
+                                        <form asp-action="Reject" asp-route-id="@req.Id" method="post"
+                                              onsubmit="return confirm('Release this buyer and make the listing available again?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Release</button>
+                                        </form>
                                     }
                                     else
                                     {
@@ -104,8 +114,8 @@
         </div>
     }
 
-    <!-- Sent Requests (As Buyer) -->
-    <h2 class="h5 mb-3">Sent Requests (Your Offers)</h2>
+    <!-- Sent (as buyer) -->
+    <h2 class="h5 mb-3">Sent Requests (Your Requests)</h2>
     @if (!Model.SentRequests.Any())
     {
         <div class="alert alert-light border text-muted">You haven't sent any purchase requests yet.</div>
@@ -118,6 +128,7 @@
                     <thead class="table-light">
                         <tr>
                             <th>Listing</th>
+                            <th>Your Offer</th>
                             <th>Seller</th>
                             <th>Note</th>
                             <th>Status</th>
@@ -127,30 +138,28 @@
                     <tbody>
                         @foreach (var req in Model.SentRequests)
                         {
-                            var badgeClass = req.Status switch
-                            {
-                                PurchaseRequestStatus.Pending => "bg-warning text-dark",
-                                PurchaseRequestStatus.Accepted => "bg-success",
-                                PurchaseRequestStatus.Rejected => "bg-danger",
-                                PurchaseRequestStatus.Cancelled => "bg-secondary",
-                                _ => "bg-dark"
-                            };
-
                             <tr>
                                 <td>
                                     <a asp-controller="Products" asp-action="Details" asp-route-id="@req.ProductId"
-                                       class="fw-semibold text-dark text-decoration-none">
-                                        @req.Product?.Title
-                                    </a>
-                                    <div class="small text-muted">@req.Product?.Price.ToString("N2")</div>
+                                       class="fw-semibold text-dark text-decoration-none">@req.Product.Title</a>
+                                    <div class="small text-muted">Listed: @req.Product.Price.ToString("N2")</div>
                                 </td>
-                                <td class="small">@req.Product?.Seller?.FullName</td>
-                                <td class="small">@(string.IsNullOrWhiteSpace(req.Message) ? "—" : req.Message)</td>
-                                <td><span class="badge @badgeClass">@req.Status</span></td>
-                                <td class="text-end">
-                                    @if (req.Status == PurchaseRequestStatus.Pending)
+                                <td class="small">@(req.ProposedPrice?.ToString("N2") ?? "Listed price")</td>
+                                <td class="small">
+                                    <a asp-controller="Users" asp-action="Seller" asp-route-id="@req.Product.SellerId"
+                                       class="text-dark text-decoration-none">@req.Product.Seller.FullName</a>
+                                    @if (req.Status == PurchaseRequestStatus.Accepted && !string.IsNullOrWhiteSpace(req.Product.Seller.PhoneNumber))
                                     {
-                                        <form asp-action="Cancel" asp-route-id="@req.Id" method="post" class="d-inline">
+                                        <div class="text-muted">Phone: @req.Product.Seller.PhoneNumber</div>
+                                    }
+                                </td>
+                                <td class="small">@(string.IsNullOrWhiteSpace(req.Message) ? "—" : req.Message)</td>
+                                <td><span class="badge @Badge(req.Status)">@req.Status</span></td>
+                                <td class="text-end">
+                                    @if (req.Status is PurchaseRequestStatus.Pending or PurchaseRequestStatus.Accepted)
+                                    {
+                                        <form asp-action="Cancel" asp-route-id="@req.Id" method="post"
+                                              onsubmit="return confirm('Cancel this purchase request?');">
                                             @Html.AntiForgeryToken()
                                             <button type="submit" class="btn btn-sm btn-outline-secondary">Cancel</button>
                                         </form>
