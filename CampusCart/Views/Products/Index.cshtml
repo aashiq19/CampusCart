@@ -2,12 +2,18 @@
 @using CampusCart.Enums
 @using CampusCart.Models
 @model IEnumerable<Product>
+@using System.Security.Claims
 
 @{
     ViewData["Title"] = "Campus Catalog";
     var filter = ViewBag.Filter as ProductFilterDto ?? new ProductFilterDto();
     var categories = ViewBag.Categories as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
     var products = Model?.ToList() ?? new List<Product>();
+
+
+    var wishlistedIds = ViewBag.WishlistedIds as HashSet<int> ?? new HashSet<int>();
+    var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
 }
 
 <div class="container py-4">
@@ -152,9 +158,23 @@
 
                             <div class="d-flex justify-content-between align-items-center pt-3 border-top mt-2">
                                 <span class="fw-bold fs-5 text-primary">@item.Price.ToString("N2")</span>
-                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">
+                                @* <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">
                                     Details
-                                </a>
+                                </a> *@
+                                <div class="d-flex gap-1">
+                                    @if (User.Identity?.IsAuthenticated == true && item.SellerId != currentUserId)
+                                    {
+                                        <partial name="_WishlistButton"
+                                                 model="new CampusCart.ViewModels.WishlistButtonViewModel
+                                                 {
+                                                     ProductId = item.Id,
+                                                     IsSaved = wishlistedIds.Contains(item.Id),
+                                                     ReturnUrl = returnUrl,
+                                                     Compact = true
+                                                 }" />
+    }
+                                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Details</a>
+                                </div>
                             </div>
                         </div>
 

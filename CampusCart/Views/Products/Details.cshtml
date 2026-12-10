@@ -138,6 +138,19 @@
                             This item is <strong>@product.Status</strong> and is not accepting purchase requests.
                         </div>
                     }
+                    @if (!isOwner && User.Identity?.IsAuthenticated == true)
+                    {
+                        var wishlistVm = new CampusCart.ViewModels.WishlistButtonViewModel
+                        {
+                            ProductId = product.Id,
+                            IsSaved = Model.IsWishlisted,
+                            ReturnUrl = Url.Action("Details", "Products", new { id = product.Id })
+                        };
+
+                        <div class="mt-2">
+                            <partial name="_WishlistButton" model="wishlistVm" />
+                        </div>
+                    }
                 </div>
             </div>
 

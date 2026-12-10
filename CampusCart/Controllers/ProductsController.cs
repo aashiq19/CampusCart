@@ -3,6 +3,7 @@ using CampusCart.DTOs.Products;
 using CampusCart.Enums;
 using CampusCart.Models;
 using CampusCart.ServiceContracts;
+using CampusCart.Services;
 using CampusCart.Services.ServiceContracts;
 using CampusCart.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -19,13 +20,17 @@ public class ProductsController : Controller
     private readonly IFileStorageService _fileStorage;
     private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IWishlistService _wishlistService;
 
-    public ProductsController(IProductService productService, ApplicationDbContext context, UserManager<ApplicationUser> userManager, IFileStorageService fileStorage)
+    public ProductsController(IProductService productService,
+        ApplicationDbContext context, UserManager<ApplicationUser> userManager,
+        IFileStorageService fileStorage, IWishlistService wishlistService)
     {
         _productService = productService;
         _context = context;
         _userManager = userManager;
         _fileStorage = fileStorage;
+        _wishlistService = wishlistService;
     }
 
     // GET: /Products
@@ -40,6 +45,10 @@ public class ProductsController : Controller
 
         ViewBag.Categories = await GetCategorySelectListAsync(filter.CategoryId);
         ViewBag.Filter = filter;
+
+        ViewBag.WishlistedIds = currentUserId is null
+            ? new HashSet<int>()
+            : await _wishlistService.GetSavedProductIdsAsync(currentUserId);
 
         return View(products);
     }

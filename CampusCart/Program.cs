@@ -27,6 +27,7 @@ builder.Services.AddScoped<IProductService, ProductService>();// injecting Produ
 builder.Services.AddScoped<IFileStorageService, LocalFileStorageService>();
 builder.Services.AddScoped<IPurchaseRequestService, PurchaseRequestService>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IWishlistService, WishlistService>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();

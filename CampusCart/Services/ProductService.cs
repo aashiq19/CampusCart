@@ -404,12 +404,17 @@ public class ProductService : IProductService
             .Take(4)
             .ToListAsync();
 
+        bool isWishlisted = !string.IsNullOrEmpty(currentUserId) &&
+            await _context.WishlistItems
+            .AnyAsync(wi => wi.Wishlist.UserId == currentUserId && wi.ProductId == product.Id);
+
         return new ProductDetailsViewModel
         {
             Product = product,
             Seller = seller,
             MoreFromSeller = moreFromSeller,
-            RelatedProducts = related
+            RelatedProducts = related,
+            IsWishlisted = isWishlisted
         };
     }
 }

@@ -22,6 +22,7 @@ public class ProductDetailsViewModel
     public SellerSummaryViewModel Seller { get; set; } = null!;
     public List<Product> MoreFromSeller { get; set; } = new();
     public List<Product> RelatedProducts { get; set; } = new();
+    public bool IsWishlisted { get; set; }
 }
 
 public class SellerProfileViewModel
